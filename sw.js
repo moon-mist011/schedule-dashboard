@@ -3,7 +3,7 @@
 // 天気（気象庁）や Google API など外部への通信はキャッシュしない。
 // VERSION は config.js の APP_VERSION と揃えること（テストで確認する）。
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const CACHE_NAME = `schedule-dashboard-${VERSION}`;
 
 const PRECACHE = [
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return; // 外部APIは素通し
 
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: 'no-cache' })
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();
