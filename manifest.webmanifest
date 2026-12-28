@@ -1,0 +1,1 @@
+{"background_color":"#f6f5f1","description":"今日の予定と天気、今週・今月の予定、週間天気を確認するダッシュボード","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"lang":"ja","name":"予定ダッシュボード","scope":"./","short_name":"予定","start_url":"./","theme_color":"#247a6d"}

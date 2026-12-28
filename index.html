@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#247a6d">
+<title>予定ダッシュボード</title>
+<meta name="description" content="今日の予定と天気、今週・今月の予定、週間天気を確認するダッシュボード">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1 id="today-date" class="today-date">読み込み中…</h1>
+      <p id="last-updated" class="last-updated"></p>
+    </div>
+    <div class="header-actions">
+      <button id="refresh-button" class="button button-quiet" type="button">更新</button>
+      <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="dialog">設定</button>
+    </div>
+  </header>
+
+  <p id="demo-banner" class="demo-banner" hidden>デモ表示中です。予定はサンプルで、本物の予定ではありません。</p>
+
+  <main class="layout">
+    <section id="countdown-card" class="card countdown-card" hidden></section>
+
+    <section class="card" aria-labelledby="weather-title">
+      <div class="card-header">
+        <h2 id="weather-title">今後24時間の天気</h2>
+        <button id="region-button" class="region-button" type="button" title="地域を切り替える"></button>
+      </div>
+      <div id="weather-body"></div>
+    </section>
+
+    <section class="card" aria-labelledby="today-title">
+      <div class="card-header">
+        <h2 id="today-title">今日の予定</h2>
+        <span class="card-note">0時〜24時</span>
+      </div>
+      <div id="today-body"></div>
+    </section>
+
+    <div class="lower-grid">
+      <section class="card" aria-labelledby="week-month-title">
+        <div class="card-header">
+          <h2 id="week-month-title" class="visually-hidden">今週・今月の予定</h2>
+          <div class="tabs" role="tablist" aria-label="今週・今月の切り替え">
+            <button id="tab-week" class="tab" type="button" role="tab">今週</button>
+            <button id="tab-month" class="tab" type="button" role="tab">今月</button>
+          </div>
+        </div>
+        <div id="week-month-body"></div>
+      </section>
+
+      <section class="card" aria-labelledby="weekly-weather-title">
+        <div class="card-header">
+          <h2 id="weekly-weather-title">週間天気</h2>
+          <span id="weekly-region" class="card-note"></span>
+        </div>
+        <div id="weekly-weather-body"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="page-footer">
+    <span id="app-version"></span>
+  </footer>
+</div>
+
+<div id="settings-overlay" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="sheet-header">
+      <h2 id="settings-title">設定</h2>
+      <button id="settings-close" class="button button-quiet" type="button">閉じる</button>
+    </div>
+    <div id="settings-body" class="sheet-body"></div>
+  </div>
+</div>
+
+<div id="event-overlay" class="overlay" hidden>
+  <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-labelledby="event-title">
+    <div class="sheet-header">
+      <h2 id="event-title">予定の詳細</h2>
+      <button id="event-close" class="button button-quiet" type="button">閉じる</button>
+    </div>
+    <div id="event-body" class="sheet-body"></div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
