@@ -7,8 +7,9 @@ const root = new URL('../', import.meta.url);
 
 test('設定の初期値と不正値の補正', () => {
   const defaults = sanitizeSettings(null);
-  assert.deepEqual(defaults.regionIds, ['hiratsuka', 'yokohama', 'tsukuba']);
-  assert.equal(defaults.currentRegionId, 'hiratsuka');
+  assert.deepEqual(defaults.regionIds, ['yokohama']);
+  assert.equal(defaults.currentRegionId, 'yokohama');
+  assert.equal(defaults.homeRegionId, 'yokohama');
   assert.equal(defaults.selectedCalendarIds, null);
   assert.equal(defaults.countdown.enabled, false);
   assert.equal(defaults.countdown.unit, 'second');
@@ -22,6 +23,25 @@ test('設定の初期値と不正値の補正', () => {
   assert.equal(fixed.currentRegionId, 'osaka');
   assert.equal(fixed.countdown.mode, 'none');
   assert.equal(fixed.countdown.unit, 'second');
+
+  const migrated = sanitizeSettings({
+    regionIds: ['hiratsuka', 'yokohama', 'tsukuba'],
+    currentRegionId: 'hiratsuka',
+    homeRegionId: 'tsukuba',
+  });
+  assert.deepEqual(migrated.regionIds, ['yokohama']);
+  assert.equal(migrated.currentRegionId, 'yokohama');
+  assert.equal(migrated.homeRegionId, 'yokohama');
+  assert.equal(migrated.settingsVersion, 2);
+
+  const readded = sanitizeSettings({
+    settingsVersion: 2,
+    regionIds: ['yokohama', 'hiratsuka'],
+    currentRegionId: 'hiratsuka',
+    homeRegionId: 'hiratsuka',
+  });
+  assert.deepEqual(readded.regionIds, ['yokohama', 'hiratsuka']);
+  assert.equal(readded.currentRegionId, 'hiratsuka');
 });
 
 test('バージョン定数が config.js と sw.js で一致する', () => {

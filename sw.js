@@ -3,7 +3,7 @@
 // 天気（気象庁）や Google API など外部への通信はキャッシュしない。
 // VERSION は config.js の APP_VERSION と揃えること（テストで確認する）。
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const CACHE_NAME = `schedule-dashboard-${VERSION}`;
 
 const PRECACHE = [
