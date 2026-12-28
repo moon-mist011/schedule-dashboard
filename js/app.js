@@ -9,8 +9,9 @@ import {
 } from './time.js';
 import { fetchWeather, regionById, REGIONS } from './weather.js';
 import {
-  defaultSelectedCalendarIds, eventsOnDate, futureEvents, isHolidayCalendar,
-  layoutDayBars, nextEvent, readableTextColor, sortEvents,
+  buildGoogleEventPayload, defaultSelectedCalendarIds, eventsOnDate, futureEvents,
+  isHolidayCalendar, isWritableCalendar, layoutDayBars, nextEvent, normalizeGoogleEvent,
+  readableTextColor, sortEvents,
 } from './events.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { CalendarAuthError, GoogleCalendarProvider } from './google-calendar.js';
@@ -79,6 +80,140 @@ function selectedCalendars() {
 function visibleEvents() {
   const ids = new Set(selectedCalendars().map((c) => c.id));
   return state.calendar.events.filter((e) => ids.has(e.calendarId));
+}
+
+/* ---------------- 予定の追加 ---------------- */
+
+function writableCalendars() {
+  return state.calendar.calendars.filter(isWritableCalendar);
+}
+
+function renderAddEventForm(dateKey, error = '') {
+  const calendars = writableCalendars();
+  const selectedIds = new Set(selectedCalendars().map((c) => c.id));
+  const defaultCalendar = calendars.find((c) => c.primary && selectedIds.has(c.id))
+    || calendars.find((c) => selectedIds.has(c.id))
+    || calendars.find((c) => c.primary)
+    || calendars[0];
+  const nowParts = jstParts(Date.now());
+  const isToday = dateKey === todayKey();
+  const startHour = isToday ? Math.min(nowParts.hour + 1, 22) : 9;
+  const startTime = `${String(startHour).padStart(2, '0')}:00`;
+  const endTime = `${String(startHour + 1).padStart(2, '0')}:00`;
+  const options = calendars.map((c) => `
+    <option value="${escapeHtml(c.id)}" ${c.id === defaultCalendar?.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+  $('add-event-body').innerHTML = `
+    <form id="add-event-form" class="add-event-form">
+      ${error ? `<p class="state-error">${escapeHtml(error)}</p>` : ''}
+      <label class="form-field">
+        <span>タイトル</span>
+        <input id="add-event-title-input" class="text-input" type="text" required autocomplete="off" placeholder="予定のタイトル">
+      </label>
+      <label class="form-field">
+        <span>カレンダー</span>
+        <select id="add-event-calendar" class="text-input" required>${options}</select>
+      </label>
+      <label class="form-field">
+        <span>日付</span>
+        <input id="add-event-date" class="text-input" type="date" required value="${escapeHtml(dateKey)}">
+      </label>
+      <label class="switch-row">
+        <input id="add-event-allday" type="checkbox"> 終日
+      </label>
+      <div class="form-time-row">
+        <label class="form-field">
+          <span>開始</span>
+          <input id="add-event-start" class="text-input" type="time" required value="${startTime}">
+        </label>
+        <label class="form-field">
+          <span>終了</span>
+          <input id="add-event-end" class="text-input" type="time" required value="${endTime}">
+        </label>
+      </div>
+      <label class="form-field">
+        <span>場所（任意）</span>
+        <input id="add-event-location" class="text-input" type="text" autocomplete="off">
+      </label>
+      <label class="form-field">
+        <span>説明（任意）</span>
+        <textarea id="add-event-description" class="text-input" rows="3"></textarea>
+      </label>
+      <div class="settings-actions">
+        <button id="add-event-submit" class="button button-primary" type="submit">追加する</button>
+      </div>
+    </form>`;
+  $('add-event-title-input').focus();
+}
+
+async function openAddEvent(dateKey = todayKey()) {
+  if (!demoMode && state.calendar.status !== 'ready') {
+    await loadCalendar({ connectFirst: true });
+    if (state.calendar.status !== 'ready') return;
+  }
+  if (!writableCalendars().length) {
+    $('add-event-body').innerHTML = '<p class="state-error">予定を追加できるカレンダーがありません。</p>';
+    $('add-event-overlay').hidden = false;
+    return;
+  }
+  renderAddEventForm(dateKey);
+  $('add-event-overlay').hidden = false;
+}
+
+async function submitAddEvent() {
+  const title = $('add-event-title-input').value.trim();
+  const calendarId = $('add-event-calendar').value;
+  const dateKey = $('add-event-date').value;
+  const allDay = $('add-event-allday').checked;
+  const startTime = $('add-event-start').value;
+  const endTime = $('add-event-end').value;
+  const showError = (message) => {
+    $('add-event-form').insertAdjacentHTML('afterbegin', `<p class="state-error">${escapeHtml(message)}</p>`);
+  };
+  if (!title || !calendarId || !dateKey) {
+    showError('タイトル、カレンダー、日付を入力してください。');
+    return;
+  }
+  if (!allDay && (!startTime || !endTime || endTime <= startTime)) {
+    showError('終了時刻は開始時刻より後にしてください。');
+    return;
+  }
+  const payload = buildGoogleEventPayload({
+    title,
+    dateKey,
+    startTime,
+    endTime,
+    allDay,
+    location: $('add-event-location').value,
+    description: $('add-event-description').value,
+  });
+  const submit = $('add-event-submit');
+  submit.disabled = true;
+  submit.textContent = '追加中…';
+  try {
+    if (demoMode) {
+      const calendar = state.calendar.calendars.find((c) => c.id === calendarId);
+      const created = normalizeGoogleEvent({ id: `demo-${Date.now()}`, ...payload }, calendar);
+      if (created) state.calendar.events.push(created);
+    } else {
+      await provider.createEvent(calendarId, payload);
+    }
+    if (settings.selectedCalendarIds && !settings.selectedCalendarIds.includes(calendarId)) {
+      settings.selectedCalendarIds = [...settings.selectedCalendarIds, calendarId];
+      persist();
+    }
+    $('add-event-overlay').hidden = true;
+    if (demoMode) {
+      renderSchedule();
+      renderCountdown();
+    } else {
+      await loadCalendar();
+    }
+  } catch (error) {
+    submit.disabled = false;
+    submit.textContent = '追加する';
+    const form = $('add-event-form');
+    form.insertAdjacentHTML('afterbegin', `<p class="state-error">${escapeHtml(error.message)}</p>`);
+  }
 }
 
 /* ---------------- 天気 ---------------- */
@@ -413,7 +548,10 @@ function renderWeekMonth() {
     </div>
     <div class="month-grid">${cells}</div>
     <div class="month-selected-list">
-      <div class="month-selected-head">${formatDateShort(state.selectedDate)}の予定</div>
+      <div class="month-selected-head-row">
+        <div class="month-selected-head">${formatDateShort(state.selectedDate)}の予定</div>
+        <button class="button button-small" type="button" data-action="open-add-event" data-date="${state.selectedDate}">＋追加</button>
+      </div>
       ${selectedEvents.length
         ? `<ul class="event-list">${selectedEvents.map((e) => eventRowHtml(e, state.selectedDate)).join('')}</ul>`
         : '<p class="week-day-empty">予定なし</p>'}
@@ -559,7 +697,7 @@ function renderSettings() {
   const googleSection = `
     <section class="settings-section">
       <h3>Googleカレンダー</h3>
-      <p class="settings-note">状態：${escapeHtml(connectionStatus)}。読み取り専用で接続します。
+      <p class="settings-note">状態：${escapeHtml(connectionStatus)}。予定の表示と追加のために接続します。
       認証が切れたら、もう一度「接続」を押してください。設定手順は README にあります。</p>
       <label class="settings-note" for="client-id-input">OAuth クライアント ID</label>
       <input id="client-id-input" class="text-input" type="text" autocomplete="off" spellcheck="false"
@@ -750,6 +888,9 @@ document.addEventListener('click', async (event) => {
     case 'retry-calendar':
       await loadCalendar({ connectFirst: true });
       break;
+    case 'open-add-event':
+      await openAddEvent(target.dataset.date || todayKey());
+      break;
     case 'open-settings':
       renderSettings();
       $('settings-overlay').hidden = false;
@@ -847,6 +988,11 @@ document.addEventListener('click', async (event) => {
 
 document.addEventListener('change', async (event) => {
   const el = event.target;
+  if (el.id === 'add-event-allday') {
+    $('add-event-start').disabled = el.checked;
+    $('add-event-end').disabled = el.checked;
+    return;
+  }
   if (el.matches('[data-calendar-toggle]')) {
     const id = el.dataset.calendarToggle;
     const ids = new Set(selectedCalendars().map((c) => c.id));
@@ -896,6 +1042,13 @@ $('settings-button').addEventListener('click', () => {
 });
 $('settings-close').addEventListener('click', () => { $('settings-overlay').hidden = true; });
 $('event-close').addEventListener('click', () => { $('event-overlay').hidden = true; });
+$('add-event-button').addEventListener('click', () => openAddEvent(todayKey()));
+$('add-event-close').addEventListener('click', () => { $('add-event-overlay').hidden = true; });
+document.addEventListener('submit', async (event) => {
+  if (event.target.id !== 'add-event-form') return;
+  event.preventDefault();
+  await submitAddEvent();
+});
 $('refresh-button').addEventListener('click', refreshAll);
 $('tab-week').addEventListener('click', () => { state.tab = 'week'; renderWeekMonth(); });
 $('tab-month').addEventListener('click', () => { state.tab = 'month'; renderWeekMonth(); });
@@ -906,7 +1059,7 @@ $('region-button').addEventListener('click', () => {
   persist();
   loadWeather();
 });
-for (const overlayId of ['settings-overlay', 'event-overlay']) {
+for (const overlayId of ['settings-overlay', 'event-overlay', 'add-event-overlay']) {
   $(overlayId).addEventListener('click', (event) => {
     if (event.target === $(overlayId)) $(overlayId).hidden = true;
   });
@@ -915,6 +1068,7 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     $('settings-overlay').hidden = true;
     $('event-overlay').hidden = true;
+    $('add-event-overlay').hidden = true;
   }
 });
 

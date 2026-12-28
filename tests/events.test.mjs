@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  defaultSelectedCalendarIds, eventsOnDate, layoutDayBars, nextEvent, normalizeGoogleEvent,
+  buildGoogleEventPayload, defaultSelectedCalendarIds, eventsOnDate, isWritableCalendar,
+  layoutDayBars, nextEvent, normalizeGoogleEvent,
 } from '../js/events.js';
 
 const calendar = { id: 'main', name: 'メイン', color: '#247a6d', primary: true };
@@ -18,6 +19,30 @@ test('初期選択はメイン＋日本の祝日だけ', () => {
     defaultSelectedCalendarIds([calendar, holiday, classroom]),
     ['main', 'hol'],
   );
+});
+
+test('予定追加の本文と書き込み可否', () => {
+  assert.deepEqual(buildGoogleEventPayload({
+    title: '  練習  ', dateKey: '2026-12-29', startTime: '09:00', endTime: '12:00',
+    allDay: false, location: ' 体育館 ', description: '',
+  }), {
+    summary: '練習',
+    location: '体育館',
+    start: { dateTime: '2026-12-29T09:00:00+09:00', timeZone: 'Asia/Tokyo' },
+    end: { dateTime: '2026-12-29T12:00:00+09:00', timeZone: 'Asia/Tokyo' },
+  });
+  assert.deepEqual(buildGoogleEventPayload({
+    title: '合宿', dateKey: '2026-12-31', allDay: true, location: '', description: 'メモ',
+  }), {
+    summary: '合宿',
+    description: 'メモ',
+    start: { date: '2026-12-31' },
+    end: { date: '2027-01-01' },
+  });
+  assert.equal(isWritableCalendar({ accessRole: 'owner' }), true);
+  assert.equal(isWritableCalendar({ accessRole: 'writer' }), true);
+  assert.equal(isWritableCalendar({ accessRole: 'reader' }), false);
+  assert.equal(isWritableCalendar({}), false);
 });
 
 test('終日予定は排他的終了日で扱う', () => {

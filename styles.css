@@ -515,6 +515,7 @@ html, body {
 .month-dots { display: flex; gap: 3px; height: 6px; }
 .month-dots span { width: 6px; height: 6px; border-radius: 50%; }
 .month-selected-list { margin-top: 12px; }
+.month-selected-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .month-selected-head { font-weight: 700; margin-bottom: 2px; }
 
 /* ---------- 設定・詳細シート ---------- */
@@ -569,6 +570,13 @@ html, body {
   color: var(--text);
 }
 .search-input { margin-bottom: 10px; }
+
+.add-event-form { display: grid; gap: 14px; }
+.form-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.form-field .text-input { font-weight: 400; }
+.form-time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.add-event-form textarea.text-input { resize: vertical; }
+.add-event-form input:disabled { opacity: 0.45; }
 
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 

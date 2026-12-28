@@ -20,6 +20,7 @@
       <p id="last-updated" class="last-updated"></p>
     </div>
     <div class="header-actions">
+      <button id="add-event-button" class="button button-primary" type="button" aria-haspopup="dialog">＋予定</button>
       <button id="refresh-button" class="button button-quiet" type="button">更新</button>
       <button id="settings-button" class="button button-quiet" type="button" aria-haspopup="dialog">設定</button>
     </div>
@@ -90,6 +91,16 @@
       <button id="event-close" class="button button-quiet" type="button">閉じる</button>
     </div>
     <div id="event-body" class="sheet-body"></div>
+  </div>
+</div>
+
+<div id="add-event-overlay" class="overlay" hidden>
+  <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-labelledby="add-event-title">
+    <div class="sheet-header">
+      <h2 id="add-event-title">予定を追加</h2>
+      <button id="add-event-close" class="button button-quiet" type="button">閉じる</button>
+    </div>
+    <div id="add-event-body" class="sheet-body"></div>
   </div>
 </div>
 

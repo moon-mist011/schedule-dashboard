@@ -5,7 +5,7 @@
 
 - 公開想定: https://moon-mist011.github.io/schedule-dashboard/
 - 天気: 気象庁の発表予報（地域時系列予報＋府県天気予報・週間予報）を直接取得
-- 予定: Google カレンダーを読み取り専用で接続（Google Identity Services のトークン方式）
+- 予定: Google カレンダーに接続して予定の表示と追加（Google Identity Services のトークン方式）
 
 ## 構成
 
@@ -62,7 +62,7 @@ npm test
 1. [Google Cloud Console](https://console.cloud.google.com/) で新しいプロジェクトを作成する（名前は任意。例: `schedule-dashboard`）
 2. 「API とサービス」→「ライブラリ」で **Google Calendar API** を有効化する
 3. 「API とサービス」→「OAuth 同意画面」で、User Type を「外部」にしてアプリ名と自分のメールアドレスを入力する
-   - スコープは追加しなくてよい（サイト側が読み取り専用スコープを要求します）
+   - スコープは追加しなくてよい（サイト側が予定の表示・追加用スコープを要求します）
    - 「テストユーザー」に自分の Google アカウントを追加する
 4. 「API とサービス」→「認証情報」→「認証情報を作成」→「OAuth クライアント ID」で、種類を「ウェブ アプリケーション」にする
    - **承認済みの JavaScript 生成元**に次を追加する

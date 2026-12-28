@@ -4,9 +4,9 @@ import { addDaysToKey, jstMidnightMs, todayKey } from './time.js';
 
 export function demoCalendars() {
   return [
-    { id: 'demo-main', name: 'メイン（デモ）', color: '#247a6d', primary: true },
-    { id: 'demo-club', name: '部活（デモ）', color: '#b7791f', primary: false },
-    { id: 'demo-holiday', name: '日本の祝日（デモ）', color: '#8a5a44', primary: false },
+    { id: 'demo-main', name: 'メイン（デモ）', color: '#247a6d', primary: true, accessRole: 'owner' },
+    { id: 'demo-club', name: '部活（デモ）', color: '#b7791f', primary: false, accessRole: 'writer' },
+    { id: 'demo-holiday', name: '日本の祝日（デモ）', color: '#8a5a44', primary: false, accessRole: 'reader' },
   ];
 }
 

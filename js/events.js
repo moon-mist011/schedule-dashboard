@@ -14,6 +14,31 @@ export function isHolidayCalendar(calendar) {
   return /祝日/.test(calendar?.name || '');
 }
 
+/** 予定を追加できるカレンダーか（祝日などの読み取り専用を除く）。 */
+export function isWritableCalendar(calendar) {
+  return ['owner', 'writer'].includes(calendar?.accessRole);
+}
+
+/**
+ * 追加フォームの入力から Google Calendar API のイベント本文を作る。
+ * 日時は日本時間（Asia/Tokyo）として扱い、終日は排他的終了日（翌日）にする。
+ */
+export function buildGoogleEventPayload({ title, dateKey, startTime, endTime, allDay, location, description }) {
+  const payload = { summary: String(title || '').trim() };
+  const place = String(location || '').trim();
+  const desc = String(description || '').trim();
+  if (place) payload.location = place;
+  if (desc) payload.description = desc;
+  if (allDay) {
+    payload.start = { date: dateKey };
+    payload.end = { date: addDaysToKey(dateKey, 1) };
+  } else {
+    payload.start = { dateTime: `${dateKey}T${startTime}:00+09:00`, timeZone: 'Asia/Tokyo' };
+    payload.end = { dateTime: `${dateKey}T${endTime}:00+09:00`, timeZone: 'Asia/Tokyo' };
+  }
+  return payload;
+}
+
 /** 初期表示はメイン（primary）＋日本の祝日だけ。 */
 export function defaultSelectedCalendarIds(calendars) {
   return calendars

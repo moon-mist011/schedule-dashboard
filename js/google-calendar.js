@@ -8,7 +8,8 @@ import { normalizeGoogleEvent } from './events.js';
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 const SCOPES = [
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  'https://www.googleapis.com/auth/calendar.readonly',
+  // 予定の表示と追加に使う（編集・削除の画面は出していない）
+  'https://www.googleapis.com/auth/calendar.events',
 ].join(' ');
 const API_BASE = 'https://www.googleapis.com/calendar/v3';
 
@@ -79,10 +80,15 @@ export class GoogleCalendarProvider {
     this.tokenExpiresAt = 0;
   }
 
-  async api(path) {
+  async api(path, { method = 'GET', body = null } = {}) {
     if (!this.connected) throw new CalendarAuthError('Googleカレンダーの認証が切れています。再接続してください。');
     const response = await fetch(`${API_BASE}${path}`, {
-      headers: { Authorization: `Bearer ${this.accessToken}` },
+      method,
+      headers: {
+        Authorization: `Bearer ${this.accessToken}`,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
       cache: 'no-store',
     });
     if (response.status === 401) {
@@ -91,7 +97,7 @@ export class GoogleCalendarProvider {
       throw new CalendarAuthError('Googleカレンダーの認証が切れています。再接続してください。');
     }
     if (!response.ok) {
-      throw new Error(`Googleカレンダーの取得に失敗しました（${response.status}）`);
+      throw new Error(`Googleカレンダーの${method === 'POST' ? '予定追加' : '取得'}に失敗しました（${response.status}）`);
     }
     return response.json();
   }
@@ -109,6 +115,7 @@ export class GoogleCalendarProvider {
           name: item.summaryOverride || item.summary || item.id,
           color: item.backgroundColor || '#5f6660',
           primary: item.primary === true,
+          accessRole: item.accessRole || '',
         });
       }
       pageToken = data.nextPageToken || '';
@@ -140,5 +147,12 @@ export class GoogleCalendarProvider {
       return events;
     }));
     return perCalendar.flat();
+  }
+
+  async createEvent(calendarId, payload) {
+    return this.api(`/calendars/${encodeURIComponent(calendarId)}/events`, {
+      method: 'POST',
+      body: payload,
+    });
   }
 }
