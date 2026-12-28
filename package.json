@@ -1,1 +1,1 @@
-{"description":"予定と天気のダッシュボード（静的ページ、ビルド工程なし）","name":"schedule-dashboard","private":true,"scripts":{"serve":"python3 -m http.server 8000","test":"node --test tests/*.test.mjs"},"type":"module","version":"1.0.2"}
+{"description":"予定と天気のダッシュボード（静的ページ、ビルド工程なし）","name":"schedule-dashboard","private":true,"scripts":{"serve":"python3 -m http.server 8000","test":"node --test tests/*.test.mjs"},"type":"module","version":"1.0.3"}
