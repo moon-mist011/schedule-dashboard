@@ -4,10 +4,7 @@
 import { addDaysToKey, jstParts, todayKey, weatherWindow } from './time.js';
 
 export const REGIONS = [
-  { id: 'hiratsuka', name: '平塚市', officeCode: '140000', class10Code: '140010', areaLabel: '神奈川県東部' },
   { id: 'yokohama', name: '横浜市', officeCode: '140000', class10Code: '140010', areaLabel: '神奈川県東部' },
-  { id: 'tsukuba', name: 'つくば市', officeCode: '080000', class10Code: '080020', areaLabel: '茨城県南部' },
-  { id: 'isehara', name: '伊勢原市', officeCode: '140000', class10Code: '140020', areaLabel: '神奈川県西部' },
   { id: 'chiyoda', name: '東京都千代田区', officeCode: '130000', class10Code: '130010', areaLabel: '東京地方' },
   { id: 'osaka', name: '大阪市', officeCode: '270000', class10Code: '270000', areaLabel: '大阪府' },
   { id: 'nagoya', name: '名古屋市', officeCode: '230000', class10Code: '230010', areaLabel: '愛知県西部' },

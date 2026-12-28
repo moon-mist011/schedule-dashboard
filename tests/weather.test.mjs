@@ -7,7 +7,7 @@ import {
 } from '../js/weather.js';
 
 const jst = (iso) => Date.parse(`${iso}+09:00`);
-const hiratsuka = regionById('hiratsuka');
+const yokohama = regionById('yokohama');
 
 test('降水確率の重なり: 18時開始は25%ずつ4区間', () => {
   const win = weatherWindow(jst('2026-12-26T18:53:00'));
@@ -89,7 +89,7 @@ test('府県予報から降水確率を取り出す', () => {
       },
     ],
   }];
-  const pops = parsePops(forecast, hiratsuka);
+  const pops = parsePops(forecast, yokohama);
   assert.deepEqual(pops.map((p) => p.value), [30, 10]);
   assert.equal(pops[0].endMs - pops[0].startMs, 6 * 3600 * 1000);
 });
@@ -139,7 +139,7 @@ test('週間天気は短期と週間を組み合わせて7日分', () => {
       ],
     },
   ];
-  const weekly = parseWeekly(forecast, hiratsuka, '横浜', '2026-12-26');
+  const weekly = parseWeekly(forecast, yokohama, '横浜', '2026-12-26');
   assert.equal(weekly.length, 7);
   assert.equal(weekly[0].key, '2026-12-26');
   assert.equal(weekly[0].pop, 30); // 今日は短期の最大値で補う

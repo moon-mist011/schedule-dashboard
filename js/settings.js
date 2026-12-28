@@ -26,12 +26,7 @@ export function sanitizeSettings(raw) {
   if (!raw || typeof raw !== 'object') return settings;
   const validRegionIds = new Set(REGIONS.map((r) => r.id));
   if (Array.isArray(raw.regionIds)) {
-    let ids = raw.regionIds.filter((id) => validRegionIds.has(id));
-    // v1 の初期登録だった平塚・つくばは、v2 への移行時に一度だけ外す。
-    // 移行後に設定画面から自分で登録し直した場合は、そのまま保持する。
-    if (raw.settingsVersion !== 2) {
-      ids = ids.filter((id) => id !== 'hiratsuka' && id !== 'tsukuba');
-    }
+    const ids = raw.regionIds.filter((id) => validRegionIds.has(id));
     if (ids.length) settings.regionIds = [...new Set(ids)];
   }
   if (validRegionIds.has(raw.currentRegionId) && settings.regionIds.includes(raw.currentRegionId)) {

@@ -25,9 +25,9 @@ test('設定の初期値と不正値の補正', () => {
   assert.equal(fixed.countdown.unit, 'second');
 
   const migrated = sanitizeSettings({
-    regionIds: ['hiratsuka', 'yokohama', 'tsukuba'],
-    currentRegionId: 'hiratsuka',
-    homeRegionId: 'tsukuba',
+    regionIds: ['removed-a', 'yokohama', 'removed-b'],
+    currentRegionId: 'removed-a',
+    homeRegionId: 'removed-b',
   });
   assert.deepEqual(migrated.regionIds, ['yokohama']);
   assert.equal(migrated.currentRegionId, 'yokohama');
@@ -36,12 +36,12 @@ test('設定の初期値と不正値の補正', () => {
 
   const readded = sanitizeSettings({
     settingsVersion: 2,
-    regionIds: ['yokohama', 'hiratsuka'],
-    currentRegionId: 'hiratsuka',
-    homeRegionId: 'hiratsuka',
+    regionIds: ['yokohama', 'osaka'],
+    currentRegionId: 'osaka',
+    homeRegionId: 'osaka',
   });
-  assert.deepEqual(readded.regionIds, ['yokohama', 'hiratsuka']);
-  assert.equal(readded.currentRegionId, 'hiratsuka');
+  assert.deepEqual(readded.regionIds, ['yokohama', 'osaka']);
+  assert.equal(readded.currentRegionId, 'osaka');
 });
 
 test('バージョン定数が config.js と sw.js で一致する', () => {
