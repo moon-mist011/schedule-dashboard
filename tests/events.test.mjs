@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildGoogleEventPayload, defaultSelectedCalendarIds, eventsOnDate, isWritableCalendar,
-  layoutDayBars, nextEvent, normalizeGoogleEvent,
+  layoutDayBars, nextEvent, normalizeGoogleEvent, shouldAutoRefreshCalendar,
 } from '../js/events.js';
 
 const calendar = { id: 'main', name: 'メイン', color: '#247a6d', primary: true };
@@ -43,6 +43,26 @@ test('予定追加の本文と書き込み可否', () => {
   assert.equal(isWritableCalendar({ accessRole: 'writer' }), true);
   assert.equal(isWritableCalendar({ accessRole: 'reader' }), false);
   assert.equal(isWritableCalendar({}), false);
+});
+
+test('自動更新は接続中・表示中に5分ごと、復帰時はすぐ', () => {
+  const now = 1_000_000_000;
+  const base = { now, connected: true, status: 'ready', visible: true };
+  assert.equal(shouldAutoRefreshCalendar({ ...base, lastUpdated: now - 4 * 60 * 1000 }), false);
+  assert.equal(shouldAutoRefreshCalendar({ ...base, lastUpdated: now - 5 * 60 * 1000 }), true);
+  assert.equal(shouldAutoRefreshCalendar({ ...base, lastUpdated: now, force: true }), true);
+  assert.equal(shouldAutoRefreshCalendar({
+    ...base, lastUpdated: now, lastAttempt: now - 10 * 1000, force: true,
+  }), false);
+  assert.equal(shouldAutoRefreshCalendar({
+    ...base, lastUpdated: now - 60 * 60 * 1000, connected: false,
+  }), false);
+  assert.equal(shouldAutoRefreshCalendar({
+    ...base, lastUpdated: now - 60 * 60 * 1000, visible: false,
+  }), false);
+  assert.equal(shouldAutoRefreshCalendar({
+    ...base, lastUpdated: now - 60 * 60 * 1000, status: 'loading',
+  }), false);
 });
 
 test('終日予定は排他的終了日で扱う', () => {

@@ -11,7 +11,7 @@ import { fetchWeather, regionById, REGIONS } from './weather.js';
 import {
   buildGoogleEventPayload, defaultSelectedCalendarIds, eventsOnDate, futureEvents,
   isHolidayCalendar, isWritableCalendar, layoutDayBars, nextEvent, normalizeGoogleEvent,
-  readableTextColor, sortEvents,
+  readableTextColor, shouldAutoRefreshCalendar, sortEvents,
 } from './events.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { CalendarAuthError, GoogleCalendarProvider } from './google-calendar.js';
@@ -345,15 +345,17 @@ function requiredRange() {
   return { startMs, endMs };
 }
 
-async function loadCalendar({ connectFirst = false } = {}) {
+async function loadCalendar({ connectFirst = false, silent = false } = {}) {
   if (demoMode) return;
-  state.calendar.status = 'loading';
-  state.calendar.error = null;
-  renderSchedule();
-  renderCountdown();
+  if (!silent) {
+    state.calendar.status = 'loading';
+    state.calendar.error = null;
+    renderSchedule();
+    renderCountdown();
+  }
   try {
     if (connectFirst || !provider.connected) await provider.connect();
-    if (!state.calendar.calendars.length) {
+    if (!state.calendar.calendars.length || silent) {
       state.calendar.calendars = await provider.listCalendars();
       if (settings.selectedCalendarIds === null) {
         settings.selectedCalendarIds = defaultSelectedCalendarIds(state.calendar.calendars);
@@ -367,16 +369,38 @@ async function loadCalendar({ connectFirst = false } = {}) {
       : [];
     state.calendar.loadedRange = range;
     state.calendar.lastUpdated = Date.now();
+    state.calendar.error = null;
     state.calendar.status = 'ready';
   } catch (error) {
-    state.calendar.events = [];
-    state.calendar.error = error.message;
-    state.calendar.status = error instanceof CalendarAuthError ? 'disconnected' : 'error';
+    if (silent && !(error instanceof CalendarAuthError)) {
+      // 自動更新の失敗では、今出ている予定を消さずに次回へ回す
+      state.calendar.error = error.message;
+    } else {
+      state.calendar.events = [];
+      state.calendar.error = error.message;
+      state.calendar.status = error instanceof CalendarAuthError ? 'disconnected' : 'error';
+    }
   }
   renderHeader();
   renderSchedule();
   renderCountdown();
-  if (!$('settings-overlay').hidden) renderSettings();
+  if (!silent && !$('settings-overlay').hidden) renderSettings();
+}
+
+let lastAutoRefreshAttempt = 0;
+async function autoRefreshCalendar(force = false) {
+  const now = Date.now();
+  if (demoMode || !shouldAutoRefreshCalendar({
+    now,
+    lastUpdated: state.calendar.lastUpdated,
+    lastAttempt: lastAutoRefreshAttempt,
+    connected: provider.connected,
+    status: state.calendar.status,
+    visible: document.visibilityState === 'visible',
+    force,
+  })) return;
+  lastAutoRefreshAttempt = now;
+  await loadCalendar({ silent: true });
 }
 
 async function ensureRangeLoaded() {
@@ -1072,7 +1096,13 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-/* ---------------- 時刻の追随 ---------------- */
+/* ---------------- 時刻の追随・自動更新 ---------------- */
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') autoRefreshCalendar(true);
+});
+window.addEventListener('focus', () => autoRefreshCalendar(true));
+setInterval(() => autoRefreshCalendar(false), 60 * 1000);
 
 let lastTodayKey = todayKey();
 let lastWeatherWindowStart = weatherWindow().startMs;

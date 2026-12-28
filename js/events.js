@@ -19,6 +19,22 @@ export function isWritableCalendar(calendar) {
   return ['owner', 'writer'].includes(calendar?.accessRole);
 }
 
+export const AUTO_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+
+/**
+ * 自動更新してよいか。接続中・表示中・前回更新から5分以上で更新し、
+ * 画面復帰時（force）は直近30秒以内の試行だけ避けて更新する。
+ * 認証切れで勝手にログイン画面を出さないよう、未接続では更新しない。
+ */
+export function shouldAutoRefreshCalendar({
+  now, lastUpdated, lastAttempt = 0, connected, status, visible = true, force = false,
+}) {
+  if (!connected || status !== 'ready' || !visible) return false;
+  if (now - lastAttempt < 30 * 1000) return false;
+  if (force) return true;
+  return !lastUpdated || now - lastUpdated >= AUTO_REFRESH_INTERVAL_MS;
+}
+
 /**
  * 追加フォームの入力から Google Calendar API のイベント本文を作る。
  * 日時は日本時間（Asia/Tokyo）として扱い、終日は排他的終了日（翌日）にする。
